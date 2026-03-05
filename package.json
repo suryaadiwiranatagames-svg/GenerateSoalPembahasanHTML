@@ -1,0 +1,10 @@
+{
+  "name": "pembahasanai",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Generator soal dan pembahasan HTML dengan backend Gemini aman",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js"
+  }
+}

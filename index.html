@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generator Soal & Pembahasan HTML (AI)</title>
+    <!-- Memuat Tailwind CSS untuk styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Memuat MathJax untuk rendering Math-Tex -->
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <!-- Opsional lokal: simpan API key untuk Live Server di config.local.js -->
+    <script src="config.local.js"></script>
+    
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        
+        /* Styling untuk Input Editor (ContentEditable) */
+        #inputEditor {
+            min-height: 150px;
+            max-height: 300px;
+            overflow-y: auto;
+            outline: none;
+        }
+        #inputEditor:empty::before {
+            content: "Ketik teks soal di sini, paste gambar (Ctrl+V), atau klik ikon upload...";
+            color: #9ca3af;
+        }
+        #inputEditor img {
+            max-width: 50%;
+            height: auto;
+            border-radius: 8px;
+            margin: 10px 0;
+            border: 1px solid #e5e7eb;
+            display: inline-block;
+        }
+
+        /* Styling Output */
+        #outputArea::placeholder { color: #9ca3af; }
+        
+        /* --- PERBAIKAN CSS PRATINJAU --- */
+        #htmlViewer p {
+            margin-bottom: 1rem; 
+            line-height: 1.6;    
+        }
+        #htmlViewer br {
+            content: "";
+            display: block;
+            margin-bottom: 0.5rem; 
+        }
+        #htmlViewer strong {
+            font-weight: bold;
+        }
+        #htmlViewer ul {
+            list-style-type: disc;
+            margin-left: 1.5rem;
+            margin-bottom: 1rem;
+        }
+        #htmlViewer ol {
+            list-style-type: decimal;
+            margin-left: 1.5rem;
+            margin-bottom: 1rem;
+        }
+        #htmlViewer li {
+            margin-bottom: 0.25rem;
+        }
+        
+        /* CSS Tabel untuk Pratinjau */
+        #htmlViewer table[border="1"] { 
+            border-collapse: collapse; 
+            margin-bottom: 1rem;
+        }
+        #htmlViewer table[border="1"] th,
+        #htmlViewer table[border="1"] td {
+            border: 1px solid #9ca3af;
+            padding: 8px 12px; 
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen p-4">
+
+    <div class="bg-white rounded-2xl shadow-xl p-6 md:p-8 w-full max-w-5xl mx-auto flex flex-col space-y-6">
+        <h1 class="text-3xl font-bold text-center text-gray-800">
+            Generator Soal & Pembahasan HTML
+        </h1>
+
+        <!-- 1. AREA INPUT (TEXT & GAMBAR) -->
+        <div class="flex flex-col space-y-2">
+            <div class="flex justify-between items-end">
+                <h2 class="text-xl font-semibold text-gray-700">1. Input Soal (Teks/Gambar)</h2>
+                <!-- Tombol Upload Gambar Kecil -->
+                <button id="triggerUpload" class="text-sm bg-gray-200 hover:bg-gray-300 text-gray-700 py-1 px-3 rounded flex items-center transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                    Upload Gambar
+                </button>
+                <input type="file" id="fileInput" accept="image/*" class="hidden">
+            </div>
+
+            <!-- Editor Input -->
+            <div class="relative border-2 border-gray-300 rounded-lg p-1 bg-white focus-within:border-blue-500 focus-within:ring-1 focus-within:ring-blue-500 transition-all">
+                <div id="inputEditor" contenteditable="true" class="p-4 text-gray-800 text-lg w-full"></div>
+            </div>
+            <p class="text-xs text-gray-500 text-right">*Anda bisa mengetik manual, paste teks, atau paste gambar langsung di kotak ini.</p>
+        </div>
+
+        <!-- 2. TOMBOL AKSI -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Tombol Proses Soal -->
+            <button id="btnProcessQuestion" class="bg-blue-600 text-white font-bold py-3 px-4 rounded-lg shadow-md hover:bg-blue-700 transition-colors flex items-center justify-center">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+                Proses Soal (HTML)
+            </button>
+
+            <!-- Tombol Proses Pembahasan -->
+            <button id="btnProcessExplanation" class="bg-green-600 text-white font-bold py-3 px-4 rounded-lg shadow-md hover:bg-green-700 transition-colors flex items-center justify-center">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+                </svg>
+                Proses Pembahasan (HTML)
+            </button>
+        </div>
+
+        <!-- Loading & Status -->
+        <div id="loadingIndicator" class="hidden text-center py-2">
+            <div class="inline-flex items-center px-4 py-2 font-semibold leading-6 text-sm shadow rounded-md text-white bg-indigo-500 transition ease-in-out duration-150 cursor-not-allowed">
+                <svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                Sedang Memproses...
+            </div>
+        </div>
+        <p id="statusMessage" class="text-center font-medium h-6"></p>
+
+        <!-- 3. OUTPUT AREA (Kode & Pratinjau) -->
+        <div class="flex flex-col space-y-6 pt-4 border-t border-gray-200">
+            <!-- Label Output Dinamis -->
+            <div class="flex justify-between items-center">
+                <h2 id="outputLabel" class="text-xl font-semibold text-gray-700">Hasil Output</h2>
+                <span id="outputTypeBadge" class="bg-gray-200 text-gray-700 text-xs px-2 py-1 rounded hidden">Menunggu Proses</span>
+            </div>
+
+            <!-- Panel Kode HTML -->
+            <div class="flex flex-col">
+                <label class="text-sm text-gray-500 mb-1 font-mono">Kode HTML (Editable)</label>
+                <div class="relative h-48">
+                    <textarea id="outputArea" 
+                              class="bg-gray-900 text-green-400 font-mono p-4 rounded-lg overflow-auto h-full w-full resize-none placeholder-gray-500" 
+                              placeholder="Hasil kode HTML akan muncul di sini..."></textarea>
+                </div>
+                <button id="copyButton" disabled
+                    class="mt-3 w-full bg-gray-700 text-white font-semibold py-2 px-4 rounded-lg hover:bg-gray-800 disabled:bg-gray-400 disabled:opacity-70 transition-colors text-sm">
+                    Salin Kode HTML
+                </button>
+            </div>
+
+            <!-- Panel Pratinjau HTML -->
+            <div class="flex flex-col">
+                <label class="text-sm text-gray-500 mb-1 font-mono">Pratinjau Visual</label>
+                <div id="htmlViewer" class="border border-gray-300 rounded-lg p-6 h-auto min-h-[12rem] overflow-auto bg-white text-gray-900 shadow-inner">
+                    <p class="text-gray-400 text-center mt-10">Pratinjau akan muncul di sini...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- Referensi Elemen DOM ---
+        const inputEditor = document.getElementById('inputEditor');
+        const fileInput = document.getElementById('fileInput');
+        const triggerUpload = document.getElementById('triggerUpload');
+        
+        const btnProcessQuestion = document.getElementById('btnProcessQuestion');
+        const btnProcessExplanation = document.getElementById('btnProcessExplanation');
+        
+        const outputArea = document.getElementById('outputArea');
+        const copyButton = document.getElementById('copyButton');
+        const htmlViewer = document.getElementById('htmlViewer');
+        
+        const loadingIndicator = document.getElementById('loadingIndicator');
+        const statusMessage = document.getElementById('statusMessage');
+        const outputLabel = document.getElementById('outputLabel');
+        const outputTypeBadge = document.getElementById('outputTypeBadge');
+
+        // --- Variabel API ---
+        const DEFAULT_MODEL = "gemini-2.5-flash";
+        const API_ENDPOINT = "/api/generate";
+        const GEMINI_DIRECT_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models";
+        const LOCAL_HOSTS = new Set(["127.0.0.1", "localhost"]);
+        const IS_LOCAL_PREVIEW = LOCAL_HOSTS.has(window.location.hostname);
+        const LOCAL_ENV_FILES = [".env.local", ".env"];
+        const LOCAL_KEY_STORAGE = "gemini_api_key_local";
+
+        // --- Fungsi Fetch dengan Exponential Backoff ---
+        async function extractErrorDetail(response) {
+            let errorDetail = response.statusText || "Unknown error";
+            try {
+                const errorJson = await response.json();
+                errorDetail = errorJson.error?.message || JSON.stringify(errorJson);
+            } catch (_) {
+                try {
+                    errorDetail = await response.text() || errorDetail;
+                } catch (_) { }
+            }
+            return errorDetail;
+        }
+
+        async function fetchWithRetry(url, options) {
+            const delays = [1000, 2000, 4000, 8000, 16000];
+            for (let i = 0; i < delays.length; i++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (response.ok) {
+                        return response;
+                    }
+
+                    const retryable = response.status === 429 || response.status >= 500;
+                    if (!retryable || i === delays.length - 1) {
+                        const errorDetail = await extractErrorDetail(response);
+                        throw new Error(`API Error ${response.status}: ${errorDetail}`);
+                    }
+                } catch (error) {
+                    const isNetworkError = /Failed to fetch|NetworkError/i.test(error.message);
+                    if (i === delays.length - 1 || !isNetworkError) {
+                        throw error;
+                    }
+                }
+                await new Promise(resolve => setTimeout(resolve, delays[i]));
+            }
+        }
+
+        function parseEnvVar(envText, keyName) {
+            const lines = envText.split(/\r?\n/);
+            for (const line of lines) {
+                const trimmed = line.trim();
+                if (!trimmed || trimmed.startsWith('#')) continue;
+                if (!trimmed.startsWith(`${keyName}=`)) continue;
+
+                let value = trimmed.slice(keyName.length + 1).trim();
+                if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
+                    value = value.slice(1, -1);
+                }
+                return value;
+            }
+            return "";
+        }
+
+        async function loadLocalApiKeyFromEnvFiles() {
+            for (const fileName of LOCAL_ENV_FILES) {
+                try {
+                    const response = await fetch(`${fileName}?t=${Date.now()}`, { cache: "no-store" });
+                    if (!response.ok) continue;
+                    const envText = await response.text();
+                    const apiKey = parseEnvVar(envText, "GEMINI_API_KEY");
+                    if (apiKey) return apiKey;
+                } catch (_) { }
+            }
+            return "";
+        }
+
+        async function resolveLiveServerApiKey() {
+            const fromStorage = localStorage.getItem(LOCAL_KEY_STORAGE);
+            if (fromStorage) return fromStorage.trim();
+
+            const fromWindowConfig = String(window.APP_CONFIG?.GEMINI_API_KEY || window.GEMINI_API_KEY || "").trim();
+            if (fromWindowConfig) {
+                localStorage.setItem(LOCAL_KEY_STORAGE, fromWindowConfig);
+                return fromWindowConfig;
+            }
+
+            const fromEnv = await loadLocalApiKeyFromEnvFiles();
+            if (fromEnv) {
+                localStorage.setItem(LOCAL_KEY_STORAGE, fromEnv.trim());
+                return fromEnv.trim();
+            }
+            return "";
+        }
+
+        function promptForLiveServerApiKey() {
+            if (!IS_LOCAL_PREVIEW) return "";
+            const input = window.prompt("Masukkan Gemini API key untuk mode Live Server (hanya sekali, akan disimpan lokal di browser):");
+            const key = String(input || "").trim();
+            if (!key) return "";
+            localStorage.setItem(LOCAL_KEY_STORAGE, key);
+            return key;
+        }
+
+        function shouldFallbackToLiveServer(errorMessage) {
+            if (!IS_LOCAL_PREVIEW) return false;
+            return /405|Method Not Allowed|Cannot POST \/api\/generate|BACKEND_NOT_CONFIGURED|GEMINI_API_KEY|NetworkError|Failed to fetch|endpoint|route|not found|404/i.test(errorMessage);
+        }
+
+        async function requestViaBackend(payload) {
+            const response = await fetchWithRetry(API_ENDPOINT, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            return response.json();
+        }
+
+        async function requestViaDirectGemini(payload, modelName, apiKey) {
+            const url = `${GEMINI_DIRECT_BASE_URL}/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+            const directPayload = {
+                systemInstruction: { parts: [{ text: payload.systemInstruction }] },
+                contents: [{ role: "user", parts: payload.parts }]
+            };
+
+            const response = await fetchWithRetry(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(directPayload)
+            });
+            const result = await response.json();
+
+            const text = result.candidates?.[0]?.content?.parts
+                ?.map(part => part.text || '')
+                .join('\n')
+                .trim();
+
+            if (!text) {
+                if (result.promptFeedback?.blockReason) {
+                    throw new Error(`Diblokir sistem keamanan API: ${result.promptFeedback.blockReason}`);
+                }
+                throw new Error("Respon kosong dari AI.");
+            }
+
+            return { text };
+        }
+
+        // --- Prompts ---
+        const promptRules = `
+ATURAN FORMAT UMUM:
+1.  **Rumus:** Gunakan <span class="math-tex">\\( ... \\)</span> dengan sintaks LaTeX.
+2.  **Tabel:** Gunakan <table> dengan atribut WAJIB: border="1" cellpadding="1" cellspacing="1" style="table-layout:fixed; width:500px". Sel teks rata kiri, sel angka/rumus rata tengah.
+3.  **Warna:** Jika ada background warna, gunakan style="background-color: #HEX;".
+4.  **Teks:** Bungkus paragraf dengan <p>.
+5.  **Output:** Berikan HANYA kode HTML mentah. Jangan gunakan markdown (\`\`\`).
+`;
+
+        const questionPrompt = `
+Anda adalah asisten yang mengubah soal (teks/gambar) menjadi kode HTML.
+Tugas: Transkripsikan soal yang diberikan user menjadi HTML yang rapi.
+${promptRules}
+`;
+
+        const explanationPrompt = `
+Anda adalah guru yang membuat kunci jawaban dan pembahasan soal dalam format HTML.
+Tugas: Jawab dan bahas soal yang diberikan user.
+
+STRUKTUR HTML WAJIB UNTUK PEMBAHASAN:
+
+<!-- Bagian Jawaban Benar (Gabung dalam satu paragraf) -->
+<p style="text-align:justify"><strong>Jawaban yang tepat: [Tulis Ulang Teks Jawaban Benar, JANGAN pakai Huruf A/B/C/D/E]</strong><br>[Penjelasan mengapa benar. Jika butuh baris baru, gunakan tag <br> saja, JANGAN buat tag <p> baru]</p>
+
+<!-- Bagian Jawaban Salah (Hanya jika Pilihan Ganda) -->
+<p style="text-align:justify"><strong>Jawaban yang kurang tepat:</strong></p>
+
+<p style="text-align:justify"><strong>[Tulis Ulang Teks Opsi Salah 1]:</strong> [Alasan mengapa salah]</p>
+<p style="text-align:justify"><strong>[Tulis Ulang Teks Opsi Salah 2]:</strong> [Alasan mengapa salah]</p>
+(Lanjutkan pola ini untuk opsi salah lainnya)
+
+CATATAN PENTING:
+1. JANGAN menyebutkan huruf opsi (seperti A, B, C, D, E) sama sekali. Sebutkan konten teksnya langsung.
+2. KHUSUS untuk "Jawaban yang tepat", satukan jawaban dan penjelasannya dalam satu tag <p>. Gunakan <br> untuk pemisah baris di dalamnya.
+3. Untuk "Jawaban yang kurang tepat", gunakan tag <p> terpisah untuk setiap poin.
+4. Pastikan semua <p> menggunakan style="text-align:justify".
+5. Gunakan Bahasa Indonesia yang alami.
+${promptRules}
+        `;
+
+        // --- Event Listeners Input ---
+        
+        inputEditor.addEventListener('paste', (e) => {
+            e.preventDefault();
+            const text = e.clipboardData.getData('text/plain');
+            const items = e.clipboardData.items;
+
+            if (text) {
+                document.execCommand('insertText', false, text);
+            }
+
+            for (let i = 0; i < items.length; i++) {
+                if (items[i].type.indexOf('image') !== -1) {
+                    const blob = items[i].getAsFile();
+                    const reader = new FileReader();
+                    reader.onload = (event) => {
+                        const img = document.createElement('img');
+                        img.src = event.target.result;
+                        inputEditor.appendChild(img);
+                        inputEditor.appendChild(document.createElement('br'));
+                    };
+                    reader.readAsDataURL(blob);
+                }
+            }
+        });
+
+        triggerUpload.addEventListener('click', () => fileInput.click());
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    const img = document.createElement('img');
+                    img.src = event.target.result;
+                    inputEditor.appendChild(img);
+                    inputEditor.appendChild(document.createElement('br'));
+                };
+                reader.readAsDataURL(file);
+            }
+            e.target.value = null; 
+        });
+
+        outputArea.addEventListener('input', () => {
+            updateHtmlPreview(outputArea.value);
+        });
+
+        // --- Process Buttons ---
+        btnProcessQuestion.addEventListener('click', () => runProcess('question'));
+        btnProcessExplanation.addEventListener('click', () => runProcess('explanation'));
+        copyButton.addEventListener('click', copyToClipboard);
+
+        // --- Core Logic ---
+        async function runProcess(mode) {
+            const modelName = DEFAULT_MODEL;
+            const textContent = inputEditor.innerText.trim();
+            const images = inputEditor.getElementsByTagName('img');
+            
+            let imageBase64 = null;
+            let imageMime = null;
+
+            if (images.length > 0) {
+                const src = images[0].src;
+                if (src.startsWith('data:image')) {
+                    imageMime = src.match(/:(.*?);/)[1];
+                    imageBase64 = src.split(',')[1];
+                }
+            }
+
+            if (!textContent && !imageBase64) {
+                showError("Mohon isi teks atau masukkan gambar terlebih dahulu.");
+                return;
+            }
+
+            setLoading(true);
+            clearOutput();
+
+            let systemPromptText = "";
+            let promptText = "";
+            let badgeText = "";
+            let badgeColor = "";
+
+            if (mode === 'question') {
+                systemPromptText = questionPrompt;
+                promptText = "INPUT USER:\n" + textContent;
+                badgeText = "Mode: Kode Soal";
+                badgeColor = "bg-blue-100 text-blue-800";
+            } else {
+                systemPromptText = explanationPrompt;
+                promptText = "INPUT USER (Buatkan pembahasan untuk ini):\n" + textContent;
+                badgeText = "Mode: Kode Pembahasan";
+                badgeColor = "bg-green-100 text-green-800";
+            }
+
+            outputTypeBadge.textContent = badgeText;
+            outputTypeBadge.className = `text-xs px-2 py-1 rounded ${badgeColor}`;
+            outputTypeBadge.classList.remove('hidden');
+
+            const parts = [{ text: textContent ? promptText : "Silakan proses gambar ini berdasarkan instruksi." }];
+            if (imageBase64) {
+                parts.push({
+                    inlineData: {
+                        mimeType: imageMime,
+                        data: imageBase64
+                    }
+                });
+            }
+
+            const payload = {
+                systemInstruction: systemPromptText,
+                parts: parts
+            };
+
+            try {
+                let result;
+                let useLiveServerMode = false;
+
+                try {
+                    result = await requestViaBackend(payload);
+                } catch (backendError) {
+                    const backendMsg = backendError?.message || String(backendError);
+                    if (!shouldFallbackToLiveServer(backendMsg)) {
+                        throw backendError;
+                    }
+
+                    let liveServerApiKey = await resolveLiveServerApiKey();
+                    if (!liveServerApiKey) {
+                        liveServerApiKey = promptForLiveServerApiKey();
+                    }
+                    if (!liveServerApiKey) {
+                        throw new Error("LIVE_SERVER_KEY_NOT_FOUND");
+                    }
+
+                    result = await requestViaDirectGemini(payload, modelName, liveServerApiKey);
+                    useLiveServerMode = true;
+                }
+
+                const rawText = result.text;
+
+                if (rawText) {
+                    let cleanHtml = rawText.replace(/```html/g, '').replace(/```/g, '').trim();
+                    
+                    outputArea.value = cleanHtml;
+                    updateHtmlPreview(cleanHtml);
+                    
+                    showSuccess(useLiveServerMode ? "Berhasil memproses (mode Live Server)." : "Berhasil memproses!");
+                    copyButton.disabled = false;
+                } else {
+                    if (result.promptFeedback && result.promptFeedback.blockReason) {
+                        throw new Error(`Diblokir sistem keamanan API: ${result.promptFeedback.blockReason}`);
+                    }
+                    throw new Error("Respon kosong dari AI.");
+                }
+
+            } catch (error) {
+                let errorMsg = error.message;
+                if (/LIVE_SERVER_KEY_NOT_FOUND/i.test(errorMsg)) {
+                    errorMsg = "Mode Live Server aktif, tapi API key tidak ditemukan. Isi config.local.js atau masukkan key saat diminta popup.";
+                } else if (/BACKEND_NOT_CONFIGURED|GEMINI_API_KEY/i.test(errorMsg)) {
+                    errorMsg = "Backend belum dikonfigurasi. Untuk localhost, pakai config.local.js atau key popup Live Server.";
+                } else if (/405|Method Not Allowed/i.test(errorMsg)) {
+                    errorMsg = "Endpoint backend menolak request. Pada Live Server ini normal, aplikasi akan fallback ke direct Gemini.";
+                } else if (/401|403|PERMISSION_DENIED|forbidden/i.test(errorMsg)) {
+                    errorMsg = "Akses Gemini ditolak. Cek API key, billing, dan izin model.";
+                } else if (/(model|models).*not found|api error 404/i.test(errorMsg)) {
+                    errorMsg = `Model "${modelName}" tidak ditemukan. Coba ganti model, misalnya "${DEFAULT_MODEL}".`;
+                } else if (/Cannot POST \/api\/generate|endpoint|route|not found|404/i.test(errorMsg)) {
+                    errorMsg = "Endpoint /api/generate tidak ditemukan. Pada Live Server ini normal, aplikasi akan fallback direct jika API key tersedia.";
+                } else if (/429/i.test(errorMsg)) {
+                    errorMsg = "Kena batas rate limit API. Tunggu sebentar lalu coba lagi.";
+                } else if (/Failed to fetch|NetworkError|CORS/i.test(errorMsg)) {
+                    errorMsg = "Koneksi gagal. Jalankan lewat localhost (Live Server/Node) atau platform deploy, jangan via file://.";
+                }
+                showError(`Gagal: ${errorMsg}`);
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        // --- Helper Functions ---
+        function updateHtmlPreview(html) {
+            htmlViewer.innerHTML = html;
+            if (window.MathJax) {
+                window.MathJax.typesetPromise([htmlViewer]).catch(() => { });
+            }
+        }
+
+        function copyToClipboard() {
+            const textToCopy = outputArea.value;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(textToCopy)
+                    .then(showCopySuccess)
+                    .catch(() => {
+                        fallbackCopyText(textToCopy);
+                    });
+            } else {
+                fallbackCopyText(textToCopy);
+            }
+        }
+
+        function fallbackCopyText(text) {
+            try {
+                const tempTextArea = document.createElement('textarea');
+                tempTextArea.value = text;
+                document.body.appendChild(tempTextArea);
+                tempTextArea.select();
+                document.execCommand('copy');
+                document.body.removeChild(tempTextArea);
+                showCopySuccess();
+            } catch (err) {
+                showError("Gagal menyalin otomatis. Silakan salin manual.");
+            }
+        }
+
+        function showCopySuccess() {
+            const orig = copyButton.textContent;
+            copyButton.textContent = "Tersalin!";
+            copyButton.classList.replace('bg-gray-700', 'bg-green-600');
+            setTimeout(() => {
+                copyButton.textContent = orig;
+                copyButton.classList.replace('bg-green-600', 'bg-gray-700');
+            }, 2000);
+        }
+
+        function setLoading(isLoading) {
+            if (isLoading) {
+                loadingIndicator.classList.remove('hidden');
+                btnProcessQuestion.disabled = true;
+                btnProcessExplanation.disabled = true;
+                btnProcessQuestion.classList.add('opacity-50', 'cursor-not-allowed');
+                btnProcessExplanation.classList.add('opacity-50', 'cursor-not-allowed');
+            } else {
+                loadingIndicator.classList.add('hidden');
+                btnProcessQuestion.disabled = false;
+                btnProcessExplanation.disabled = false;
+                btnProcessQuestion.classList.remove('opacity-50', 'cursor-not-allowed');
+                btnProcessExplanation.classList.remove('opacity-50', 'cursor-not-allowed');
+            }
+        }
+
+        function showError(msg) {
+            statusMessage.textContent = msg;
+            statusMessage.className = "text-center font-medium h-6 text-red-600";
+        }
+
+        function showSuccess(msg) {
+            statusMessage.textContent = msg;
+            statusMessage.className = "text-center font-medium h-6 text-green-600";
+        }
+
+        function clearOutput() {
+            outputArea.value = '';
+            htmlViewer.innerHTML = '<p class="text-gray-400 text-center mt-10">Sedang memproses...</p>';
+            statusMessage.textContent = '';
+            copyButton.disabled = true;
+        }
+
+        if (window.MathJax) window.MathJax.typesetPromise();
+
+    </script>
+</body>
+</html>

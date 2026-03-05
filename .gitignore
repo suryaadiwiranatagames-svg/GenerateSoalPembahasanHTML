@@ -1,0 +1,16 @@
+# macOS
+.DS_Store
+
+# Env secrets
+.env
+.env.*
+!.env.example
+config.local.js
+
+# Logs
+*.log
+
+# Node
+node_modules/
+.netlify/
+.vercel/
